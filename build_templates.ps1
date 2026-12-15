@@ -24,6 +24,10 @@ $word = New-Object -ComObject Word.Application
 $word.Visible = $false
 $doc = $word.Documents.Add()
 $doc.Content.Text = "Crypton Guvenlik Degerlendirme Raporu`r`nBu dokuman ic test amacli hazirlanmistir."
+# 1) Makrosuz temiz .docx (sablon enjeksiyonu icin)
+$doc.SaveAs2([string](Join-Path $templates "template.docx"), 16)  # wdFormatXMLDocument
+# 2) Makrolu .docm (klasik yontem)
+$doc.SaveAs2([string](Join-Path $templates "template.docm"), 13)  # wdFormatXMLDocumentMacroEnabled
 $mod = $doc.VBProject.VBComponents.Add(1)
 $mod.Name = "CryptonMod"
 $mod.CodeModule.AddFromString($vba)
