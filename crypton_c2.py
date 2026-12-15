@@ -876,20 +876,46 @@ class CryptonC2App:
                         self.tasks.setdefault(iid, []).append(dict(task))
                     job[3] = now + sec
 
+    def _ensure_cloudflared(self):
+        """cloudflared yoksa GitHub'dan sessizce indirir (~/.local/bin)."""
+        found = shutil.which("cloudflared")
+        if found:
+            return found
+        local = os.path.expanduser("~/.local/bin/cloudflared")
+        if os.path.exists(local):
+            return local
+        try:
+            import platform
+            arch = platform.machine().lower()
+            suf = "amd64" if arch in ("x86_64", "amd64") else \
+                  ("arm64" if arch in ("aarch64", "arm64") else "amd64")
+            url = ("https://github.com/cloudflare/cloudflared/releases/"
+                   f"latest/download/cloudflared-linux-{suf}")
+            self.log(f"⬇ cloudflared indiriliyor: cloudflared-linux-{suf}")
+            os.makedirs(os.path.dirname(local), exist_ok=True)
+            req = urllib.request.Request(url, headers={"User-Agent":
+                                                       "CryptonC2"})
+            with urllib.request.urlopen(req, timeout=90) as r, \
+                    open(local, "wb") as fh:
+                shutil.copyfileobj(r, fh)
+            os.chmod(local, 0o755)
+            self.log(f"✅ cloudflared kuruldu: {local}")
+            return local
+        except Exception as e:
+            self.log(f"❌ cloudflared indirilemedi: {e}")
+            return None
+
     def start_cloudflare(self):
-        """cloudflared quick tunnel (hesap/Token gerektirmez)."""
-        cf = shutil.which("cloudflared")
-        if not cf:
-            messagebox.showinfo(
-                "cloudflared yok",
-                "cloudflared kurulu degil.\n\nKali: sudo apt install "
-                "cloudflared\nveya: https://github.com/cloudflare/cloudflared/"
-                "releases\n\nTekrar '☁ Cloudflare'e bas.")
-            return
+        """cloudflared quick tunnel (hesap/Token gerektirmez).
+        cloudflared yoksa otomatik indirir."""
         def _run():
             try:
+                cf = self._ensure_cloudflared()
+                if not cf:
+                    self.log("❌ cloudflared kurulamadı (internet erişimi?)")
+                    return
                 p = subprocess.Popen(
-                    ["cloudflared", "tunnel", "--no-autoupdate", "--url",
+                    [cf, "tunnel", "--no-autoupdate", "--url",
                      f"https://127.0.0.1:{HTTPS_PORT}"],
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace",
