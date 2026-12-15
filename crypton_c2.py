@@ -41,15 +41,6 @@ RECEIVED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 IMPLANT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "crypton_implant.py")
 
-ASCII_CRYPTON = r"""
-  ____ ____ ____ ____ ____ ____ ____ ____
- ||C |||R |||Y |||P |||T |||O |||N |||C |||2 ||
- ||__|||__|||__|||__|||__|||__|||__|||__|||__||
- |/__\|/__\|/__\|/__\|/__\|/__\|/__\|/__\|/__\|
-"""
-
-GREEN_SHADES = ["#00ff41", "#39ff14", "#00c853", "#a8ff60", "#00e676", "#7CFC00"]
-
 VT_API_URL = "https://www.virustotal.com/api/v3"
 
 
@@ -234,34 +225,7 @@ class CryptonC2App:
         self.vt_cancel = threading.Event()
 
         self.setup_ui()
-        self.build_banner()
         self.log("ℹ C2 hazir — 'Sunucuyu Baslat' ile beacon kanalini ac.")
-
-    # ---------- banner ----------
-    def build_banner(self):
-        self._banner_text = "\n".join(
-            ln for ln in ASCII_CRYPTON.splitlines() if ln.strip())
-        self.banner_label = tk.Label(self.root, text="",
-                                     justify="center",
-                                     font=("Courier New", 10, "bold"),
-                                     fg=self.C_ACCENT, bg=self.C_BG)
-        self.banner_label.pack(pady=(6, 0))
-        self._reveal = 0
-        self._done = False
-        self._idx = 0
-        self._animate()
-
-    def _animate(self):
-        if not self._done:
-            self._reveal += 5
-            self.banner_label.configure(text=self._banner_text[:self._reveal])
-            if self._reveal >= len(self._banner_text):
-                self._done = True
-            self.root.after(30, self._animate)
-        else:
-            self._idx = (self._idx + 1) % len(GREEN_SHADES)
-            self.banner_label.configure(fg=GREEN_SHADES[self._idx])
-            self.root.after(600, self._animate)
 
     # ---------- UI ----------
     def setup_ui(self):
