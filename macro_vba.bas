@@ -13,16 +13,24 @@ Option Explicit
 Private ranFlag As Boolean
 
 Private Function GetC2() As String
+    ' Not: ActiveDocument/ThisWorkbook/ActivePresentation uygulamaya gore
+    ' degisir; Option Explicit altinda bilinmeyen tanimlayici derleme
+    ' hatasi verir. Bu yuzden CallByName ile gec baglama kullanilir.
     On Error Resume Next
-    Dim v As Variant
-    v = ""
-    v = ActiveDocument.CustomDocumentProperties("CryptonC2").Value
-    If Err.Number <> 0 Then Err.Clear
-    If Len(v) = 0 Then v = ThisWorkbook.CustomDocumentProperties("CryptonC2").Value
-    If Err.Number <> 0 Then Err.Clear
-    If Len(v) = 0 Then v = ActivePresentation.CustomDocumentProperties("CryptonC2").Value
-    If Err.Number <> 0 Then Err.Clear
-    GetC2 = CStr(v)
+    Dim o As Object, p As Object, it As Object
+    Set o = Nothing
+    Set o = CallByName(Application, "ActiveDocument", VbGet)
+    If o Is Nothing Then Set o = CallByName(Application, "ThisWorkbook", VbGet)
+    If o Is Nothing Then Set o = CallByName(Application, "ActivePresentation", VbGet)
+    If o Is Nothing Then Exit Function
+    Set p = CallByName(o, "CustomDocumentProperties", VbGet)
+    If p Is Nothing Then Exit Function
+    For Each it In p
+        If StrComp(CallByName(it, "Name", VbGet), "CryptonC2", 1) = 0 Then
+            GetC2 = CStr(CallByName(it, "Value", VbGet))
+            Exit Function
+        End If
+    Next
 End Function
 
 Public Sub AutoOpen()
