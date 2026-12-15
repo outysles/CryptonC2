@@ -1,7 +1,13 @@
 __pycache__/
 payloads/
+payloads_test/
 received/
 files/
+build/
+dist/
+*.spec
 vt_key.txt
+vt_scan*.txt
+codes.txt
 *.pyc
 ui_preview.html
