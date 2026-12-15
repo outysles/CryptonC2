@@ -4,6 +4,10 @@ $repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 $templates = Join-Path $repo "templates"
 New-Item -ItemType Directory -Force $templates | Out-Null
 $vba = Get-Content (Join-Path $repo "macro_vba.bas") -Raw
+# "Attribute VB_Name" satiri modul govdesinde gecersizdir (derleme hatasi
+# verir) - COM ile kod eklemeden once cikar
+$vba = ($vba -split "`r`n|`n" |
+        Where-Object { $_ -notmatch '^\s*Attribute\s' }) -join "`r`n"
 
 # Office VBA projesine erisim guveni + tum makrolari etkinlestir (kurulum icin)
 $keys = @("HKCU:\Software\Microsoft\Office\16.0\Word\Security",
