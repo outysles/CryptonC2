@@ -1,0 +1,7 @@
+__pycache__/
+payloads/
+received/
+files/
+vt_key.txt
+*.pyc
+ui_preview.html
