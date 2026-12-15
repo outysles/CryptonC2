@@ -11,3 +11,6 @@ vt_scan*.txt
 codes.txt
 *.pyc
 ui_preview.html
+~$*.docm
+~$*.xlsm
+~$*.pptm
