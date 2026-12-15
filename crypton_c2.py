@@ -377,8 +377,6 @@ class CryptonC2App:
                  font=("Consolas", 9, "bold"), padx=8, pady=2,
                  highlightthickness=1, highlightbackground=self.C_BORDER
                  ).pack(side="left", padx=8)
-        ttk.Label(head, text="Implant Komuta & Kontrol Merkezi",
-                  style="Dim.TLabel").pack(side="right")
 
         tk.Frame(self.root, bg=self.C_BORDER, height=1).pack(
             fill="x", padx=14, pady=4)
