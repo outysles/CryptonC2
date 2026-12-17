@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="CryptonC2">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="50%" stop-color="#12101A"/>
+      <stop offset="100%" stop-color="#1A1024"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0.3" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <circle cx="1020" cy="80" r="240" fill="url(#glow)"/>
+  <circle cx="160" cy="340" r="160" fill="#A855F7" fill-opacity="0.07"/>
+
+  <!-- terminal window -->
+  <rect x="860" y="110" width="320" height="210" rx="14" fill="#0C0C10" stroke="#A855F7" stroke-opacity="0.45"/>
+  <circle cx="888" cy="136" r="6" fill="#F87171"/>
+  <circle cx="908" cy="136" r="6" fill="#FBBF24"/>
+  <circle cx="928" cy="136" r="6" fill="#A855F7"/>
+  <text x="888" y="178" fill="#C4B5FD" font-family="Consolas, monospace" font-size="15">beacon://https:8443</text>
+  <text x="888" y="208" fill="#A1A1AA" font-family="Consolas, monospace" font-size="14">&gt; exec whoami</text>
+  <text x="888" y="236" fill="#E4E4E7" font-family="Consolas, monospace" font-size="14">DESKTOP\lab-user</text>
+  <text x="888" y="264" fill="#A1A1AA" font-family="Consolas, monospace" font-size="14">&gt; screenshot</text>
+  <text x="888" y="292" fill="#C4B5FD" font-family="Consolas, monospace" font-size="14">ok · implant online</text>
+
+  <text x="80" y="128" fill="#A855F7" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="8">CRYPTON</text>
+  <text x="80" y="210" fill="#FAFAFA" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="800">C2 Framework</text>
+  <text x="80" y="262" fill="#A1A1AA" font-family="Segoe UI, Arial, sans-serif" font-size="26">Makro payload · HTTPS beacon · operator paneli</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#D4D4D8">
+    <rect x="80" y="310" width="132" height="34" rx="17" fill="#1F1630" stroke="#A855F7" stroke-opacity="0.45"/>
+    <text x="146" y="332" text-anchor="middle">DOC / XLS / PPT</text>
+    <rect x="224" y="310" width="110" height="34" rx="17" fill="#1F1630" stroke="#A855F7" stroke-opacity="0.45"/>
+    <text x="279" y="332" text-anchor="middle">HTTPS 8443</text>
+    <rect x="346" y="310" width="108" height="34" rx="17" fill="#1F1630" stroke="#A855F7" stroke-opacity="0.45"/>
+    <text x="400" y="332" text-anchor="middle">Kali → Win</text>
+  </g>
+</svg>
